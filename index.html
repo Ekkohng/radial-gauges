@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radial Gauges</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0c0e12;--fg:#e6e9ef;--muted:#8d95a5;--line:#232831;--accent:#5b9dff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  header{max-width:1180px;margin:0 auto;padding:40px 24px 8px}
+  header h1{margin:0 0 6px;font-size:30px;letter-spacing:-.02em}
+  header p{margin:0;color:var(--muted);font-size:15px}
+  main{max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1fr 1.15fr;gap:24px}
+  section.card{border:1px solid var(--line);border-radius:14px;background:#12151b;padding:22px;display:flex;flex-direction:column;gap:18px}
+  .card h2{margin:0;font-size:15px;font-weight:600}
+  .card h2 small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:3px}
+  .stage{display:grid;place-items:center;padding:18px;border-radius:10px;
+    background:radial-gradient(circle at 50% 35%,#2a2f39,#16191f 70%)}
+  analog-ammeter{width:min(100%,420px)}
+  .ctrls{display:flex;flex-direction:column;gap:12px;font-size:13px;color:var(--muted)}
+  .ctrl{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:12px}
+  .ctrl output{font-family:"JetBrains Mono",monospace;color:var(--fg);text-align:right}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{border:1px solid #2f3643;background:#1a1f28;color:var(--fg);border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn[aria-pressed=true]{background:#1d3357;border-color:var(--accent)}
+  .readout{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted)}
+  .readout b{color:var(--fg);font-weight:500}
+
+  /* dashboard skin */
+  .dash{background:#111217;border-radius:10px;padding:14px;border:1px solid #202226}
+  .vars{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .var{display:inline-flex;border:1px solid #2c3036;border-radius:3px;overflow:hidden;font-size:13px}
+  .var label{padding:6px 10px;color:#6e9fff;background:#181b1f;border-right:1px solid #2c3036}
+  .var select{appearance:none;background:#111217 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ccccdc' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 9px center;
+    color:#ccccdc;border:0;padding:6px 28px 6px 10px;font:inherit;cursor:pointer}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .panel{background:#181b1f;border:1px solid #24272d;border-radius:3px;padding:8px 10px 6px}
+  .panel h3{margin:0;font-size:14px;font-weight:500;color:#ccccdc}
+  pre{margin:0;font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.65;color:#b8c2d3;background:#0b0d11;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto}
+  pre .t{color:#7cc4ff} pre .a{color:#c3a6ff} pre .v{color:#9be3b5}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Radial gauges</h1>
+  <p>Two gauges as reusable web components, based on your two references. Use the sliders, or switch on Live to feed them simulated values.</p>
+</header>
+
+<main>
+  <!-- ============ 1. Analog panel ammeter ============ -->
+  <section class="card">
+    <h2>&lt;analog-ammeter&gt;<small>90° panel ammeter for a CT input: 0–250 A scale with a compressed overload range to 500 A, and a spring-damped needle</small></h2>
+    <div class="stage">
+      <analog-ammeter id="amm" value="0" range="250" overload="500" ratio="250/5 A" marker="200"></analog-ammeter>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl">Current<input type="range" id="ammIn" min="0" max="500" value="0"><output id="ammOut">0 A</output></div>
+      <div class="row">
+        <button class="btn" id="ammLive" aria-pressed="false">Live load</button>
+        <button class="btn" id="ammStart">Motor start (inrush)</button>
+        <button class="btn" id="ammZero">Zero</button>
+        <span class="readout">Rated marker <b>200 A</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Threshold gauge ============ -->
+  <section class="card">
+    <h2>&lt;threshold-gauge&gt;<small>Dashboard gauge with an outer threshold ring, a value arc in the threshold colour and a large value</small></h2>
+    <div class="dash">
+      <div class="vars">
+        <span class="var"><label for="cpuWin">cputimefilter</label>
+          <select id="cpuWin"><option>5m</option><option selected>15m</option><option>1h</option></select></span>
+        <span class="var"><label for="memWin">memorytimefilter</label>
+          <select id="memWin"><option>5m</option><option selected>10m</option><option>1h</option></select></span>
+      </div>
+      <div class="panels">
+        <div class="panel"><h3>cpu</h3>
+          <threshold-gauge id="cpu" value="22" min="0" max="100" unit="%" thresholds="0:#73bf69, 75:#ff9830, 90:#f2495c"></threshold-gauge></div>
+        <div class="panel"><h3>memory</h3>
+          <threshold-gauge id="mem" value="80" min="0" max="100" unit="%" thresholds="0:#73bf69, 75:#ff9830, 90:#f2495c"></threshold-gauge></div>
+      </div>
+    </div>
+    <div class="ctrls">
+      <div class="ctrl">cpu<input type="range" id="cpuIn" min="0" max="100" value="22"><output id="cpuOut">22 %</output></div>
+      <div class="ctrl">memory<input type="range" id="memIn" min="0" max="100" value="80"><output id="memOut">80 %</output></div>
+      <div class="row"><button class="btn" id="dashLive" aria-pressed="false">Live</button></div>
+    </div>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>Usage</h2>
+<pre><span class="t">&lt;analog-ammeter</span> <span class="a">value</span>=<span class="v">"182"</span> <span class="a">range</span>=<span class="v">"250"</span> <span class="a">overload</span>=<span class="v">"500"</span> <span class="a">ratio</span>=<span class="v">"250/5 A"</span> <span class="a">marker</span>=<span class="v">"200"</span><span class="t">&gt;&lt;/analog-ammeter&gt;</span>
+
+<span class="t">&lt;threshold-gauge</span> <span class="a">value</span>=<span class="v">"80"</span> <span class="a">min</span>=<span class="v">"0"</span> <span class="a">max</span>=<span class="v">"100"</span> <span class="a">unit</span>=<span class="v">"%"</span>
+                 <span class="a">thresholds</span>=<span class="v">"0:#73bf69, 75:#ff9830, 90:#f2495c"</span><span class="t">&gt;&lt;/threshold-gauge&gt;</span>
+
+document.querySelector('analog-ammeter').value = 230;   <span class="t">// needle swings with spring damping</span>
+document.querySelector('threshold-gauge').value = 91;   <span class="t">// arc + colour tween to the red band</span></pre>
+  </section>
+</main>
+
+<script>
+const SVGNS = 'http://www.w3.org/2000/svg';
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* =====================================================================
+   <analog-ammeter>  — 90° panel meter, pivot bottom-right
+   ===================================================================== */
+class AnalogAmmeter extends HTMLElement {
+  static observedAttributes = ['value', 'range', 'overload', 'ratio', 'marker', 'unit'];
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._theta = 0; this._vel = 0; this._raf = 0;
+    this.P = { x: 408, y: 380 }; // pivot
+    this.R0 = 334;                // outer edge of scale
+  }
+  get value() { return +this.getAttribute('value') || 0; }
+  set value(v) { this.setAttribute('value', v); }
+  get range() { return +this.getAttribute('range') || 250; }
+  get overload() { return +this.getAttribute('overload') || this.range * 2; }
+
+  /* Moving-iron style scale: slightly cramped near zero, then a log-compressed overload zone */
+  angle(I) {
+    const R = this.range, O = this.overload, MAIN = 72;
+    I = clamp(I, 0, O);
+    if (I <= R) return MAIN * Math.pow(I / R, 1.18);
+    return MAIN + (90 - MAIN) * Math.log(I / R) / Math.log(O / R);
+  }
+  pt(theta, r) {
+    const a = theta * Math.PI / 180;
+    return [this.P.x - r * Math.cos(a), this.P.y - r * Math.sin(a)];
+  }
+  connectedCallback() { this.render(); this._theta = this.angle(this.value); this._draw(); }
+  disconnectedCallback() { cancelAnimationFrame(this._raf); }
+  attributeChangedCallback(name) {
+    if (!this.shadowRoot.firstChild) return;
+    if (name === 'value') {
+      this.setAttribute('aria-valuenow', this.value);
+      this._kick();
+    } else { this.render(); this._draw(); }
+  }
+
+  render() {
+    const R = this.range, O = this.overload, R0 = this.R0, P = this.P;
+    const unit = this.getAttribute('unit') || 'A';
+    const ratio = this.getAttribute('ratio') || `${R}/5 ${unit}`;
+    const minor = R / 50, mid = R / 10, major = R / 5;
+    let ticks = '', labels = '';
+    for (let i = 0; i <= R + 1e-6; i += minor) {
+      const isMaj = Math.abs(i % major) < 1e-6 || Math.abs(i % major - major) < 1e-6;
+      const isMid = !isMaj && (Math.abs(i % mid) < 1e-6 || Math.abs(i % mid - mid) < 1e-6);
+      const len = isMaj ? 24 : isMid ? 17 : 10;
+      const th = this.angle(i);
+      const [x1, y1] = this.pt(th, R0), [x2, y2] = this.pt(th, R0 - len);
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke-width="${isMaj ? 5 : isMid ? 2 : 1.4}"/>`;
+      if (isMaj) {
+        const [lx, ly] = this.pt(th, R0 - 52);
+        labels += `<text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" text-anchor="middle">${Math.round(i)}</text>`;
+      }
+    }
+    /* overload ticks: 1.2×range and full overload */
+    const ov = [Math.round(R * 1.2), O];
+    let ovSvg = '';
+    ov.forEach(v => {
+      const th = this.angle(v);
+      const [x1, y1] = this.pt(th, R0 - 8), [x2, y2] = this.pt(th, R0 + 14);
+      ovSvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="1.4"/>`;
+      const [lx, ly] = this.pt(th + 3.2, R0 + 2);
+      ovSvg += `<text class="ov" x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="start">${v}</text>`;
+    });
+    /* scale arc 0 → range */
+    let arc = '';
+    for (let i = 0; i <= 60; i++) {
+      const [x, y] = this.pt(this.angle(R * i / 60), R0);
+      arc += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    const [dx, dy] = this.pt(this.angle(R), R0 + 7);
+    const [ex, ey] = this.pt(this.angle(0), R0 + 4);
+    /* red rated-current marker */
+    const mk = this.getAttribute('marker');
+    let marker = '';
+    if (mk) {
+      const th = this.angle(+mk);
+      const [a, b] = this.pt(th, R0 + 3), [c, d] = this.pt(th - 1.6, R0 + 20), [e, f] = this.pt(th + 1.6, R0 + 20);
+      marker = `<path d="M${a} ${b}L${c} ${d}L${e} ${f}Z" fill="#d22b2b"/>`;
+    }
+    const L = R0 - 8; // needle length
+
+    this.setAttribute('role', 'meter');
+    this.setAttribute('aria-valuemin', 0);
+    this.setAttribute('aria-valuemax', O);
+    this.setAttribute('aria-label', `Ammeter, ${ratio}`);
+
+    this.shadowRoot.innerHTML = `
+<style>
+  :host{display:inline-block;aspect-ratio:1;line-height:0}
+  svg{width:100%;height:100%;display:block}
+  .face text{font-family:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:37px;fill:#141414}
+  .face text.ov{font-size:17px;font-weight:500}
+  .face .unit{font-size:62px;font-weight:500}
+  .face .foot{font-size:15px;font-weight:500;letter-spacing:.02em}
+  .ticks line,.ovt line{stroke:#141414;stroke-linecap:butt}
+</style>
+<svg viewBox="0 0 500 500" xmlns="${SVGNS}">
+  <defs>
+    <linearGradient id="bez" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset=".5" stop-color="#0d0d0d"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#eeede7"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".04"/><stop offset=".36" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="hub" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient>
+    <radialGradient id="screw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f2f2f2"/><stop offset=".6" stop-color="#a9a9a9"/><stop offset="1" stop-color="#6b6b6b"/></radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="inner"><feOffset dx="0" dy="3"/><feGaussianBlur stdDeviation="4" result="o"/><feComposite in="SourceGraphic" in2="o" operator="arithmetic" k2="-1" k3="1"/></filter>
+    <clipPath id="fc"><rect x="30" y="30" width="440" height="440"/></clipPath>
+  </defs>
+
+  <rect x="2" y="2" width="496" height="496" rx="7" fill="url(#bez)"/>
+  <rect x="4.5" y="4.5" width="491" height="491" rx="6" fill="none" stroke="#3a3a3a" stroke-width="1.2"/>
+  <rect x="30" y="30" width="440" height="440" fill="url(#face)"/>
+  <rect x="30" y="30" width="440" height="440" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="6" filter="url(#inner)" clip-path="url(#fc)"/>
+
+  <g class="face" clip-path="url(#fc)">
+    <text class="unit" x="80" y="118">${unit}</text>
+    <path d="${arc}" fill="none" stroke="#141414" stroke-width="1.4"/>
+    <circle cx="${dx}" cy="${dy}" r="2.6" fill="#141414"/>
+    <circle cx="${ex}" cy="${ey}" r="2.6" fill="#141414"/>
+    <g class="ticks">${ticks}</g>
+    <g class="ovt">${ovSvg}</g>
+    ${labels}
+    ${marker}
+    <line x1="72" y1="${P.y + 3}" x2="${P.x}" y2="${P.y + 3}" stroke="#141414" stroke-width="1.2"/>
+    <text class="foot" x="62" y="452">⦙≃15 ⊥ ☆</text>
+    <text class="foot" x="232" y="452" text-anchor="middle">${ratio}</text>
+    <text class="foot" x="430" y="452" text-anchor="end" font-style="italic" font-weight="700">CL 1.5</text>
+
+    <!-- zero-adjust lever -->
+    <path d="M${P.x - 6} ${P.y} L${P.x + 6} ${P.y} L${P.x + 16} ${P.y + 44} A12 12 0 0 1 ${P.x - 4} ${P.y + 50} Z" fill="#111"/>
+
+    <!-- needle shadow -->
+    <g id="nshadow" opacity=".22" filter="url(#sh)">
+      <path d="M${P.x - L} ${P.y + 7} L${P.x - 70} ${P.y + 3.5} L${P.x} ${P.y + 2} L${P.x} ${P.y + 12} L${P.x - 70} ${P.y + 10.5} Z" fill="#000"/>
+    </g>
+    <!-- needle -->
+    <g id="needle">
+      <path d="M${P.x - L} ${P.y - 0.8} L${P.x - 90} ${P.y - 2.6} L${P.x} ${P.y - 4.5} L${P.x} ${P.y + 4.5} L${P.x - 90} ${P.y + 2.6} L${P.x - L} ${P.y + 0.8} Z" fill="#111"/>
+      <rect x="${P.x}" y="${P.y - 3.5}" width="34" height="7" rx="2" fill="#111"/>
+      <circle cx="${P.x + 34}" cy="${P.y}" r="6" fill="#222"/>
+    </g>
+    <!-- hub + zero screw -->
+    <circle cx="${P.x}" cy="${P.y}" r="30" fill="url(#hub)"/>
+    <circle cx="${P.x}" cy="${P.y}" r="30" fill="none" stroke="#000" stroke-width="1.5"/>
+    <circle cx="${P.x}" cy="${P.y}" r="15" fill="url(#screw)" stroke="#555" stroke-width=".8"/>
+    <rect x="${P.x - 11}" y="${P.y - 2}" width="22" height="4" rx="1" fill="#3a3a3a" transform="rotate(-38 ${P.x} ${P.y})"/>
+  </g>
+  <rect x="30" y="30" width="440" height="440" fill="url(#glass)" pointer-events="none"/>
+</svg>`;
+    this._needle = this.shadowRoot.getElementById('needle');
+    this._shadow = this.shadowRoot.getElementById('nshadow');
+  }
+
+  _draw() {
+    const t = this._theta, { x, y } = this.P;
+    this._needle.setAttribute('transform', `rotate(${t.toFixed(3)} ${x} ${y})`);
+    this._shadow.setAttribute('transform', `rotate(${t.toFixed(3)} ${x} ${y + 6})`);
+  }
+  /* spring-mass-damper toward the target angle (slightly under-damped) */
+  _kick() {
+    if (this._raf) return;
+    let last = performance.now();
+    const step = now => {
+      const dt = Math.min(0.033, (now - last) / 1000); last = now;
+      const target = this.angle(this.value);
+      const k = 55, c = 8.5;
+      this._vel += (k * (target - this._theta) - c * this._vel) * dt;
+      this._theta += this._vel * dt;
+      this._theta = clamp(this._theta, -1.5, 91.5); // mechanical stops
+      this._draw();
+      if (Math.abs(target - this._theta) < 0.02 && Math.abs(this._vel) < 0.02) {
+        this._theta = target; this._draw(); this._raf = 0; return;
+      }
+      this._raf = requestAnimationFrame(step);
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+}
+
+/* =====================================================================
+   <threshold-gauge>  — dashboard-style gauge
+   ===================================================================== */
+class ThresholdGauge extends HTMLElement {
+  static observedAttributes = ['value', 'min', 'max', 'unit', 'thresholds', 'decimals'];
+  constructor() { super(); this.attachShadow({ mode: 'open' }); this._shown = null; }
+  get value() { return +this.getAttribute('value') || 0; }
+  set value(v) { this.setAttribute('value', v); }
+  get min() { return +(this.getAttribute('min') ?? 0); }
+  get max() { return +(this.getAttribute('max') ?? 100); }
+  get thresholds() {
+    const raw = this.getAttribute('thresholds') || '0:#73bf69, 80:#f2495c';
+    return raw.split(',').map(s => { const [v, c] = s.trim().split(':'); return { v: +v, c: c.trim() }; }).sort((a, b) => a.v - b.v);
+  }
+  colorFor(v) { let c = this.thresholds[0].c; for (const t of this.thresholds) if (v >= t.v) c = t.c; return c; }
+
+  /* 240° sweep, opening at the bottom */
+  static A0 = 150; static SWEEP = 240;
+  ang(v) { return ThresholdGauge.A0 + ThresholdGauge.SWEEP * clamp((v - this.min) / (this.max - this.min || 1), 0, 1); }
+  arc(r, a0, a1) {
+    const C = 150, p = a => [C + r * Math.cos(a * Math.PI / 180), 150 + r * Math.sin(a * Math.PI / 180)];
+    if (a1 - a0 < 0.01) a1 = a0 + 0.01;
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  }
+
+  connectedCallback() { this.render(); }
+  attributeChangedCallback(name) {
+    if (!this.shadowRoot.firstChild) return;
+    if (name === 'value') this._tween(); else this.render();
+  }
+
+  render() {
+    const ts = this.thresholds, end = ThresholdGauge.A0 + ThresholdGauge.SWEEP;
+    let ring = '';
+    ts.forEach((t, i) => {
+      const a0 = Math.max(this.ang(t.v), ThresholdGauge.A0);
+      const a1 = i < ts.length - 1 ? this.ang(ts[i + 1].v) : end;
+      if (a1 > a0) ring += `<path d="${this.arc(121, a0, a1)}" stroke="${t.c}"/>`;
+    });
+    this.setAttribute('role', 'meter');
+    this.setAttribute('aria-valuemin', this.min);
+    this.setAttribute('aria-valuemax', this.max);
+    this.shadowRoot.innerHTML = `
+<style>
+  :host{display:block;line-height:0}
+  svg{width:100%;height:auto;display:block;overflow:visible}
+  .ring path{fill:none;stroke-width:5}
+  text{font-family:Inter,"Helvetica Neue",Arial,sans-serif;font-weight:500}
+</style>
+<svg viewBox="0 0 300 250" xmlns="${SVGNS}">
+  <g class="ring">${ring}</g>
+  <path d="${this.arc(97, ThresholdGauge.A0, end)}" fill="none" stroke="#22252b" stroke-width="30"/>
+  <path id="val" fill="none" stroke-width="30"/>
+  <text id="txt" x="150" y="172" text-anchor="middle" font-size="54"></text>
+</svg>`;
+    this._val = this.shadowRoot.getElementById('val');
+    this._txt = this.shadowRoot.getElementById('txt');
+    this._paint(this._shown ?? this.value);
+  }
+  _paint(v) {
+    const c = this.colorFor(v), d = +(this.getAttribute('decimals') || 0);
+    this._val.setAttribute('d', this.arc(97, ThresholdGauge.A0, this.ang(v)));
+    this._val.setAttribute('stroke', c);
+    this._txt.setAttribute('fill', c);
+    this._txt.textContent = v.toFixed(d) + (this.getAttribute('unit') || '');
+    this.setAttribute('aria-valuenow', v.toFixed(d));
+    this._shown = v;
+  }
+  _tween() {
+    cancelAnimationFrame(this._raf);
+    const from = this._shown ?? this.value, to = this.value, t0 = performance.now(), dur = 650;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      this._paint(from + (to - from) * e);
+      if (k < 1) this._raf = requestAnimationFrame(step);
+    };
+    this._raf = requestAnimationFrame(step);
+  }
+}
+
+customElements.define('analog-ammeter', AnalogAmmeter);
+customElements.define('threshold-gauge', ThresholdGauge);
+
+/* =====================================================================
+   Demo wiring
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const amm = $('amm');
+
+function setAmm(v) {
+  v = Math.round(clamp(v, 0, 500));
+  amm.value = v; $('ammIn').value = v; $('ammOut').textContent = v + ' A';
+}
+$('ammIn').addEventListener('input', e => setAmm(+e.target.value));
+$('ammZero').addEventListener('click', () => { stopAmmLive(); setAmm(0); });
+
+let ammTimer = null, base = 175;
+function stopAmmLive() { clearInterval(ammTimer); ammTimer = null; $('ammLive').setAttribute('aria-pressed', 'false'); }
+$('ammLive').addEventListener('click', () => {
+  if (ammTimer) return stopAmmLive();
+  $('ammLive').setAttribute('aria-pressed', 'true');
+  ammTimer = setInterval(() => {
+    base = clamp(base + (Math.random() - 0.5) * 18, 120, 235);
+    setAmm(base + (Math.random() - 0.5) * 6);
+  }, 700);
+});
+$('ammStart').addEventListener('click', () => {
+  stopAmmLive();
+  const t0 = performance.now(), steady = 190;
+  setAmm(470);
+  const decay = setInterval(() => {
+    const t = (performance.now() - t0) / 1000;
+    setAmm(steady + (470 - steady) * Math.exp(-t / 0.9));
+    if (t > 4) clearInterval(decay);
+  }, 120);
+});
+
+/* dashboard */
+const cpu = $('cpu'), mem = $('mem');
+function setG(g, inp, out, v) { v = Math.round(clamp(v, 0, 100)); g.value = v; $(inp).value = v; $(out).textContent = v + ' %'; }
+$('cpuIn').addEventListener('input', e => setG(cpu, 'cpuIn', 'cpuOut', +e.target.value));
+$('memIn').addEventListener('input', e => setG(mem, 'memIn', 'memOut', +e.target.value));
+
+const span = { '5m': 1.6, '10m': 1, '15m': 0.8, '1h': 0.4 };   // wider window = smoother average
+let dashTimer = null, c = 22, m = 80;
+$('dashLive').addEventListener('click', () => {
+  const btn = $('dashLive');
+  if (dashTimer) { clearInterval(dashTimer); dashTimer = null; btn.setAttribute('aria-pressed', 'false'); return; }
+  btn.setAttribute('aria-pressed', 'true');
+  dashTimer = setInterval(() => {
+    c = clamp(c + (Math.random() - 0.45) * 14 * span[$('cpuWin').value], 4, 98);
+    m = clamp(m + (Math.random() - 0.5) * 6 * span[$('memWin').value], 55, 97);
+    setG(cpu, 'cpuIn', 'cpuOut', c); setG(mem, 'memIn', 'memOut', m);
+  }, 1500);
+});
+
+/* opening sweep on the ammeter */
+setTimeout(() => setAmm(182), 400);
+</script>
+</body>
+</html>
