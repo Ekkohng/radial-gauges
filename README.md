@@ -4,6 +4,16 @@ Two radial gauges built as dependency-free web components (custom elements + SVG
 
 **Live demo:** https://ekkohng.github.io/radial-gauges/
 
+## Animated preview
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/radial-gauges-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/radial-gauges-light.svg">
+  <img alt="Animated analog ammeter and threshold gauges" src="assets/radial-gauges-light.svg" width="900">
+</picture>
+
+[Light preview](assets/radial-gauges-light.svg) · [Dark preview](assets/radial-gauges-dark.svg) · [Interactive demo](https://ekkohng.github.io/radial-gauges/)
+
 ## `<analog-ammeter>`
 
 A 90° square panel ammeter for a CT input, with the pivot in the bottom-right corner.
