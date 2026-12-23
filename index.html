@@ -145,6 +145,7 @@ class AnalogAmmeter extends HTMLElement {
     if (!this.shadowRoot.firstChild) return;
     if (name === 'value') {
       this.setAttribute('aria-valuenow', this.value);
+      this._updateStatus();
       this._kick();
     } else { this.render(); this._draw(); }
   }
@@ -241,6 +242,8 @@ class AnalogAmmeter extends HTMLElement {
     <text class="foot" x="232" y="452" text-anchor="middle">${ratio}</text>
     <text class="foot" x="430" y="452" text-anchor="end" font-style="italic" font-weight="700">CL 1.5</text>
 
+    <rect id="status-square" x="80" y="405" width="20" height="20" fill="#73bf69"><title id="status-title">Normal</title></rect>
+
     <!-- zero-adjust lever -->
     <path d="M${P.x - 6} ${P.y} L${P.x + 6} ${P.y} L${P.x + 16} ${P.y + 44} A12 12 0 0 1 ${P.x - 4} ${P.y + 50} Z" fill="#111"/>
 
@@ -264,6 +267,18 @@ class AnalogAmmeter extends HTMLElement {
 </svg>`;
     this._needle = this.shadowRoot.getElementById('needle');
     this._shadow = this.shadowRoot.getElementById('nshadow');
+    this._updateStatus();
+  }
+
+  _updateStatus() {
+    const warning = this.hasAttribute('marker') && Number(this.getAttribute('marker')) > 0
+      ? Math.min(Number(this.getAttribute('marker')), this.range) : this.range * 0.8;
+    const status = this.value >= this.range ? 'Critical' : this.value >= warning ? 'Warning' : 'Normal';
+    const color = { Normal: '#73bf69', Warning: '#ff9830', Critical: '#f2495c' }[status];
+    this.shadowRoot.getElementById('status-square').setAttribute('fill', color);
+    this.shadowRoot.getElementById('status-title').textContent = status;
+    this.setAttribute('aria-valuenow', this.value);
+    this.setAttribute('aria-valuetext', this.value + ' ' + (this.getAttribute('unit') || 'A') + ', ' + status);
   }
 
   _draw() {

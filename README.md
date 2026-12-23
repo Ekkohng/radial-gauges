@@ -22,6 +22,7 @@ A 90° square panel ammeter for a CT input, with the pivot in the bottom-right c
 - Above `range` there is a log-compressed overload zone, marked at 1.2× range and at `overload`.
 - The needle is spring-damped: it overshoots slightly, settles and stops at the ends of the scale.
 - An optional red rated-current `marker`.
+- A single square status indicator changes from green (normal) to amber (at the rated-current marker, or 80% of range if omitted) to red (at or above full scale). The accessible meter value also reports the status.
 
 ```html
 <analog-ammeter value="182" range="250" overload="500" ratio="250/5 A" marker="200"></analog-ammeter>
