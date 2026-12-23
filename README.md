@@ -36,6 +36,7 @@ A 90° square panel ammeter for a CT input, with the pivot in the bottom-right c
 | `ratio` | `range/5 A` | Dial text, e.g. CT ratio |
 | `marker` | – | Red rated-current pointer |
 | `unit` | `A` | Dial unit letter |
+| `theme` | System preference | `light` or `dark`; dark uses a black dial with white markings and needle |
 
 ## `<threshold-gauge>`
 
